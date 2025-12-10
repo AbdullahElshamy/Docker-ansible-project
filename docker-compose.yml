@@ -1,0 +1,52 @@
+version: "3.8"
+
+services:
+  frontend:
+    build: ./React-Frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - frontend-backend
+
+  backend:
+    build: ./DotNet-Backend
+    # ports:
+    #   - "8081:8080"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: mydb
+      DB_USER: root
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password 
+    networks:
+      - frontend-backend
+      - backend-db
+    depends_on:
+      - db
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_DATABASE: mydb
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - backend-db
+
+networks:
+  frontend-backend:
+  backend-db:
+
+volumes:
+  db-data:
+
+secrets:
+  db_password:
+    file: ./db_password.txt

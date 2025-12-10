@@ -1,0 +1,139 @@
+# ---
+# - hosts: localhost
+#   gather_facts: false
+#   vars_files:
+#     - vars/main.yml
+#     - vars/secrets.yml
+
+#   tasks:
+
+#     # 1️⃣ تثبيت Docker
+#     - name: Install Docker
+#       become: yes
+#       ansible.builtin.package:
+#         name: docker
+#         state: present
+  
+
+#     - name: Ensure Docker service is running
+#       ansible.builtin.service:
+#         name: docker
+#         state: started
+#         enabled: true
+
+#     # 2️⃣ Docker Hub login
+#     - name: Login to Docker Hub
+#       community.docker.docker_login:
+#         username: "{{ DOCKER_USERNAME }}"
+#         password: "{{ DOCKER_PASSWORD }}"
+
+#     # 3️⃣ Build & push Docker images (loop)
+#     - name: Build and push Docker images
+#       community.docker.docker_image:
+#         name: "{{ item.name }}"
+#         tag: "{{ item.tag }}"
+#         build:
+#           path: "{{ item.path }}"
+#         push: true
+#       loop: "{{ images }}"
+
+#     # 4️⃣ Create database password file dynamically
+#     - name: Create db_password.txt
+#       ansible.builtin.copy:
+#         dest: ./db_password.txt
+#         content: "{{ DB_PASSWORD }}"
+
+#     # 5️⃣ Run Docker Compose
+#     - name: Deploy containers with Docker Compose
+#       community.docker.docker_compose_v2:
+#         project_src: .
+#         build: true
+#         pull: true
+#         state: present
+
+#     # 6️⃣ Delete secret file after deployment
+#     - name: Remove db_password.txt
+#       ansible.builtin.file:
+#         path: ./db_password.txt
+#         state: absent
+---
+- hosts: localhost
+  gather_facts: false
+  vars_files:
+    - vars/main.yml
+    - vars/secrets.yml
+
+  tasks:
+
+    # 0️⃣ Check if Docker is installed
+    - name: Check if Docker is installed
+      command: docker --version
+      register: docker_installed
+      ignore_errors: true
+
+    # 1️⃣ Install Docker only if not installed
+    - name: Install Docker packages
+      become: yes
+      ansible.builtin.package:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+      when: docker_installed.failed
+
+    # 2️⃣ Ensure Docker service is running (if systemd unit exists)
+    - name: Ensure Docker service is running
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+      ignore_errors: true
+
+    # 3️⃣ Docker Hub login
+    - name: Login to Docker Hub
+      community.docker.docker_login:
+        username: "{{ DOCKER_USERNAME }}"
+        password: "{{ DOCKER_PASSWORD }}"
+
+
+    # # 4️⃣ Build & push Docker images (loop)
+    # - name: Build and push Docker images
+    #   community.docker.docker_image:
+    #     name: "{{ item.name }}"
+    #     tag: "{{ item.tag }}"
+    #     build:
+    #       path: "{{ item.path }}"
+    #     push: true
+    #   loop: "{{ images }}"
+    - name: Build and push Docker images
+      community.docker.docker_image:
+        name: "{{ item.name }}"
+        tag: "{{ item.tag }}"
+        source: build
+        build:
+          path: "{{ item.path }}"
+        push: yes
+      loop: "{{ images }}"
+
+
+    # 5️⃣ Create database password file dynamically
+    - name: Create db_password.txt
+      ansible.builtin.copy:
+        dest: ./db_password.txt
+        content: "{{ DB_PASSWORD }}"
+
+    # 6️⃣ Run Docker Compose
+    - name: Deploy containers with Docker Compose
+      community.docker.docker_compose_v2:
+        project_src: .
+        build: policy
+        pull: always
+        state: present
+
+    # 7️⃣ Delete secret file after deployment
+    - name: Remove db_password.txt
+      ansible.builtin.file:
+        path: ./db_password.txt
+        state: absent

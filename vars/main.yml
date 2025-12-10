@@ -1,0 +1,21 @@
+# DOCKER_USERNAME: "abdullahelshamy"
+
+# images:
+#   - name: "{{ DOCKER_USERNAME }}/frontend-react"
+#     tag: "latest"
+#     path: "./React-Frontend"
+
+#   - name: "{{ DOCKER_USERNAME }}/backend-dotnet-api"
+#     tag: "latest"
+#     path: "./DotNet-Backend"
+
+DOCKER_USERNAME: "abdullahelshamy"
+
+images:
+  - name: "{{ DOCKER_USERNAME }}/frontend-react"
+    tag: "latest"
+    path: "{{ playbook_dir }}/React-Frontend"
+
+  - name: "{{ DOCKER_USERNAME }}/backend-dotnet-api"
+    tag: "latest"
+    path: "{{ playbook_dir }}/DotNet-Backend"
