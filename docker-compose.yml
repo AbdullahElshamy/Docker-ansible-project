@@ -12,8 +12,6 @@ services:
 
   backend:
     build: ./DotNet-Backend
-    # ports:
-    #   - "8081:8080"
     environment:
       DB_HOST: db
       DB_PORT: 3306
